@@ -416,11 +416,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/browser.png", include_in_schema=False)
     async def brand_mark() -> FileResponse:
-        """The repo-root brand mark, used as favicon and sidebar logo."""
-        icon = ROOT / "browser.png"
-        if not icon.is_file():
-            raise HTTPException(status_code=404, detail="browser.png is missing")
-        return FileResponse(icon, media_type="image/png")
+        """The brand mark, used as favicon and sidebar logo.
+
+        ``frontend/browser.png`` is tried first: the Dockerfile copies
+        ``frontend/`` into the image while ``.dockerignore`` keeps the 490x485
+        master at the repo root out of the build context, so a route that only
+        looked at ``ROOT / "browser.png"`` answered 404 on the deployed image.
+        The root master stays the fallback for a bare checkout.
+        """
+        for icon in (settings.frontend_dir / "browser.png", ROOT / "browser.png"):
+            if icon.is_file():
+                return FileResponse(icon, media_type="image/png")
+        raise HTTPException(status_code=404, detail="browser.png is missing")
 
 
     # -- engagement guardrails -------------------------------------------

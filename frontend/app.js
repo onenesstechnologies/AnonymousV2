@@ -160,12 +160,23 @@ function shortJson(value, limit = 160) {
 }
 
 /* ---------------- status ---------------- */
-function setPill(key, status, title) {
+function setPill(key, status, title, label) {
   const pill = statusBar.querySelector(`.pill[data-key="${key}"]`);
   if (!pill) return;
-  pill.classList.remove("ok", "bad", "busy");
+  pill.classList.remove("ok", "bad", "busy", "na");
   if (status) pill.classList.add(status);
   if (title !== undefined) pill.title = title;
+  // The dot is an element child; only the trailing text node carries the label.
+  const tail = pill.lastChild;
+  if (label !== undefined && tail && tail.nodeType === 3) tail.textContent = label;
+}
+
+/* A cloud host has no Docker daemon, so the Kali container cannot exist there.
+   The engine says so with "executable not found: docker"; that is the shape of
+   the deployment, not a fault, so it must not paint the sandbox pill red. */
+function sandboxPillState(health) {
+  if (health.sandbox) return "ok";
+  return /executable not found|failed to spawn/i.test(health.sandbox_detail || "") ? "na" : "bad";
 }
 
 async function refreshHealth() {
@@ -174,16 +185,26 @@ async function refreshHealth() {
     setPill("api", "ok", `v${health.version}`);
     setPill("provider", health.ollama ? "ok" : "bad", `${health.provider} · godmode ${health.godmode}`);
     setPill("ollama", health.ollama ? "ok" : "bad", health.ollama_detail || "no listener");
-    setPill("sandbox", health.sandbox ? "ok" : "bad", health.sandbox_detail || "container unavailable");
+    const sandbox = sandboxPillState(health);
+    const sandboxDetail = health.sandbox_detail || "container unavailable";
+    if (sandbox === "ok") {
+      setPill("sandbox", "ok", sandboxDetail, "sandbox");
+    } else if (sandbox === "na") {
+      setPill("sandbox", "na", `host without Docker · ${sandboxDetail}`, "no sandbox");
+    } else {
+      setPill("sandbox", "bad", sandboxDetail, "sandbox");
+    }
     modelName.textContent = health.planner_model || "—";
     modelName.title = `${health.provider} · tools ${health.planner_tools ? "native" : "text"} · ctx ${health.context_window || "?"} (−${health.context_reserve ?? 0}) · godmode ${health.godmode} · skill ${health.godmode_skill ? "installed" : "missing"} · tx gate ${health.transaction_gate ? "on" : "off"}`;
     const match = /container\s+([^=;\s]+)=(\S+)/.exec(health.sandbox_detail || "");
-    containerName.textContent = match ? `${match[1]} · ${match[2]}` : "container ?";
+    if (sandbox === "na") containerName.textContent = "no container host";
+    else if (match) containerName.textContent = `${match[1]} · ${match[2]}`;
+    else containerName.textContent = "container ?";
   } catch (error) {
     setPill("api", "bad", String(error.message || error));
     setPill("provider", null, "unknown");
     setPill("ollama", null, "unreachable");
-    setPill("sandbox", null, "unknown");
+    setPill("sandbox", null, "unknown", "sandbox");
     modelName.textContent = "offline";
     containerName.textContent = "container ?";
   }

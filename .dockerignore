@@ -27,6 +27,11 @@ venv/
 *.egg-info/
 
 # --- not needed inside the image -------------------------------------------
+# The 490x485 master brand mark is 355 KB and the image only needs the 96x96
+# copy the UI ships in frontend/browser.png (that one is copied with the rest
+# of frontend/ and is what /browser.png serves); the pattern is root-anchored
+# so it cannot swallow the frontend copy.
+/browser.png
 docs/
 docker/
 tools/
@@ -34,6 +39,5 @@ backend/tests/
 install.cmd
 install.ps1
 start.ps1
-browser.png
 test.txt
 artex-vm.ps1

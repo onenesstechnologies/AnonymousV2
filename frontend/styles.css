@@ -96,6 +96,11 @@ body.sidebar-collapsed .resizer { display: none; }
 .pill.bad { color: var(--danger); border-color: rgba(248, 113, 113, 0.35); }
 .pill.bad i { background: var(--danger); box-shadow: 0 0 9px rgba(248, 113, 113, 0.7); }
 .pill.busy i { background: var(--warn); box-shadow: 0 0 9px rgba(251, 191, 36, 0.75); }
+/* A host with no Docker daemon (Render, a plain VM) can never hold the Kali
+   container.  That is the shape of the deployment, not a fault, so the pill
+   goes quiet instead of red and the detail string is the tooltip. */
+.pill.na { color: var(--muted); border-color: var(--line); background: transparent; }
+.pill.na i { background: var(--dim); box-shadow: none; opacity: 0.7; }
 
 .meta {
   margin-left: auto;
